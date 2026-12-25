@@ -754,11 +754,12 @@ def postprocess(post_patch_seg, post_patch_parc, shape, pad_idx, crop_idx,
     if not v1:
         volumes = np.concatenate([np.array([np.sum(volumes)]), volumes])
     if post_patch_parc is not None:
-        volumes_parc = np.sum(post_patch_parc[..., 1:], axis=tuple(range(0, len(posteriors.shape) - 1)))
+        # only sum inside the cortex: elsewhere the parcels keep up to half of the posteriors (see normalisation above)
+        volumes_parc = np.sum(post_patch_parc[mask, 1:], axis=0, dtype='float64')
         volumes_parc_left = volumes_parc[:int(len(volumes_parc) / 2)]
         volumes_parc_right = volumes_parc[int(len(volumes_parc) / 2):]
-        volumes_parc_left = volumes_parc_left / np.sum(volumes_parc_left) * total_volume_cortex_left
-        volumes_parc_right = volumes_parc_right / np.sum(volumes_parc_right) * total_volume_cortex_right
+        volumes_parc_left = volumes_parc_left / max(np.sum(volumes_parc_left), 1e-5) * total_volume_cortex_left
+        volumes_parc_right = volumes_parc_right / max(np.sum(volumes_parc_right), 1e-5) * total_volume_cortex_right
         volumes = np.concatenate([volumes, volumes_parc_left, volumes_parc_right])
     volumes = np.around(volumes * np.prod(im_res), 3)
 
